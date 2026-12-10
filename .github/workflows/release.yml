@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.tag.outputs.version }}
-      - uses: kantacky/setup-swift@swift-version-file
+      - uses: tryswift/setup-swift@0c7cdcb0632fe7780d0caca2ac859c1a5a5d3b43
       - name: Build
         run: swift build --configuration release --product TranscribeCLI --arch arm64
       - name: Resolve binary path
