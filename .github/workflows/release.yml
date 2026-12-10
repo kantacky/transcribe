@@ -104,8 +104,6 @@ jobs:
           for spec in cyclonedx spdx; do
             swift package generate-sbom \
               --product TranscribeCLI \
-              --configuration release \
-              --arch arm64 \
               --sbom-spec "$spec" \
               --sbom-output-dir "dist/sbom-$spec"
             files=(dist/sbom-"$spec"/*.json)
