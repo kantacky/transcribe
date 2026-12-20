@@ -30,6 +30,7 @@ transcribe --version
 | `-l`, `--locale <locale>` | 文字起こしに使うロケール（BCP-47、例: `ja-JP`, `en-US`）。省略時はシステムのロケール |
 | `-e`, `--engine <engine>` | 認識エンジン（`speech`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
+| `--diarizer <model>` | 話者分離のモデル（`vbx`, `sortformer`, `ls-eend`）。省略時は `vbx`。[Speaker diarization](#speaker-diarization) を参照 |
 | `--version` | バージョンを表示する |
 
 確定した発言を `[分:秒] テキスト` の形式で標準出力に出力します。
@@ -58,12 +59,21 @@ transcribe --version
 
 `--diarize`（`-d`）で話者分離を行い、発言ごとに話者を付けて出力します。
 話者数は自動で推定しますが、人数が分かっているときは `-d 3` のように指定すると精度が上がります。
-話者分離には [FluidAudio](https://github.com/FluidInference/FluidAudio) のオフラインパイプラインを使い、初回はモデルをダウンロードします。
+話者分離には [FluidAudio](https://github.com/FluidInference/FluidAudio) の Core ML モデルを使い、初回はモデルをダウンロードします。
 話者分離は録音全体を見て行うため、確定した文字起こしは最後にまとめて出力されます。
+
+`--diarizer` でモデルを選べます。話者数を指定できるのは `vbx` だけです。
+
+| モデル | 最大話者数 | 特徴 |
+| --- | --- | --- |
+| `vbx`（既定） | 上限なし | pyannote community-1 のオフラインパイプライン。総合的な精度が高く、話者数を指定できる |
+| `sortformer` | 4 | NVIDIA Sortformer。雑音や発話の重なりに強く、話者の取り違えが少ない。小さい声は取りこぼしやすい |
+| `ls-eend` | 10 | LS-EEND（DIHARD III）。軽量で、発話の重なりに強い。話者がいない区間を誤検出しやすい |
 
 ```zsh
 transcribe meeting.m4a --diarize --locale ja-JP
 transcribe meeting.m4a -d 3
+transcribe meeting.m4a -d --diarizer sortformer
 ```
 
 ```text
@@ -95,7 +105,7 @@ for try await result in try await transcriber.transcribe(audioFileURL: url) {
     }
 }
 
-let speakers = try await SpeakerDiarizer(minSpeakers: 2).diarize(audioFileURL: url)
+let speakers = try await SpeakerDiarizer(minSpeakers: 2).diarize(audioFileURL: url)  // model: .sortformer などで切り替え
 ```
 
 ## Development
