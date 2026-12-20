@@ -19,6 +19,15 @@ struct TranscribeCLI: AsyncParsableCommand {
 
     @Option(
         name: [.short, .long],
+        help: ArgumentHelp(
+            "文字起こしに使う認識エンジン。speech 以外は初回にモデルをダウンロードし、録音全体を処理してから結果を出力します。",
+            valueName: "engine"
+        )
+    )
+    var engine: TranscriptionEngine = .speech
+
+    @Option(
+        name: [.short, .long],
         defaultAsFlag: .auto,
         help: ArgumentHelp(
             "話者分離を行い、発言ごとに話者を付けて出力します。話者数を指定するとその人数に分けます。初回はモデルをダウンロードします。",
@@ -41,7 +50,10 @@ struct TranscribeCLI: AsyncParsableCommand {
         }
 
         let locale = localeIdentifier.map { Locale(identifier: $0) } ?? .current
-        let transcriber = Transcriber(locale: locale)
+        let transcriber = Transcriber(locale: locale, engine: engine)
+        if engine.isBatch {
+            Self.printToStandardError("文字起こししています...")
+        }
         let stream = try await transcriber.transcribe(audioFileURL: url)
 
         let diarization: Task<[SpeakerSegment], Error>?
