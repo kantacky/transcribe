@@ -58,7 +58,7 @@ transcribe meeting.m4a --diarize --min-speakers 2 --max-speakers 3
 
 ## Library
 
-Swift Package Manager で `Transcribe` ライブラリとして利用できます（iOS 26 / macOS 26 以降）。
+Swift Package Manager で `Transcribe` ライブラリとして利用できます（iOS 26 / macOS 26 / visionOS 26 以降）。
 
 ```swift
 .package(url: "https://github.com/kantacky/transcribe.git", branch: "main"),
