@@ -28,13 +28,8 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "TranscribeDomain",
-            swiftSettings: swiftSettings
-        ),
-        .target(
             name: "TranscribeCore",
             dependencies: [
-                "TranscribeDomain",
                 .product(name: "FluidAudio", package: "FluidAudio"),
             ],
             swiftSettings: swiftSettings
@@ -43,7 +38,6 @@ let package = Package(
             name: "TranscribeCLI",
             dependencies: [
                 "TranscribeCore",
-                "TranscribeDomain",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),

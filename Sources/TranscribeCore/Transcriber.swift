@@ -1,6 +1,5 @@
 public import AVFoundation
 import Speech
-public import TranscribeDomain
 
 public final actor Transcriber {
     private let locale: Locale

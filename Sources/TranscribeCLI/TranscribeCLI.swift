@@ -2,7 +2,6 @@ import ArgumentParser
 import Darwin
 import Foundation
 import TranscribeCore
-import TranscribeDomain
 
 @main
 struct TranscribeCLI: AsyncParsableCommand {

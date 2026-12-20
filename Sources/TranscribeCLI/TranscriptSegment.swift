@@ -1,7 +1,8 @@
-public import Foundation
+import Foundation
+import TranscribeCore
 
-public struct TranscriptSegment: Identifiable, Equatable {
-    public init(
+struct TranscriptSegment: Identifiable, Equatable {
+    init(
         startTime: TimeInterval?,
         endTime: TimeInterval? = nil,
         text: AttributedString,
@@ -17,12 +18,12 @@ public struct TranscriptSegment: Identifiable, Equatable {
         self.speakerNumber = speakerNumber
     }
 
-    public let id = UUID()
-    public let startTime: TimeInterval?
-    public let endTime: TimeInterval?
-    public let text: AttributedString
-    public let isVolatile: Bool
-    public let words: [TimedWord]
+    let id = UUID()
+    let startTime: TimeInterval?
+    let endTime: TimeInterval?
+    let text: AttributedString
+    let isVolatile: Bool
+    let words: [TimedWord]
     /// 話者分離で割り当てた話者の番号 (1 始まり)。未割り当てなら `nil`。
-    public let speakerNumber: Int?
+    let speakerNumber: Int?
 }

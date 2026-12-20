@@ -1,11 +1,12 @@
 import Foundation
+import TranscribeCore
 
 /// 文字起こしの区間に話者分離の結果を対応付ける。
 ///
 /// 文字起こしの 1 区間は話者の切り替わりをまたぐことがあるため、単語の時刻がある場合は
 /// 単語ごとに話者を対応付け、話者が替わるところで区間を分ける。
-public enum SpeakerAttribution {
-    public static func attribute(
+enum SpeakerAttribution {
+    static func attribute(
         _ segments: [TranscriptSegment],
         speakers: [SpeakerSegment]
     ) -> [TranscriptSegment] {

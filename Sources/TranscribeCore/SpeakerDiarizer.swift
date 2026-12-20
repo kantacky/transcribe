@@ -1,7 +1,6 @@
 @preconcurrency import CoreML
 @preconcurrency import FluidAudio
 public import Foundation
-public import TranscribeDomain
 
 /// FluidAudio のオフラインパイプライン (pyannote 系) で話者分離する。
 /// 初回はモデルをダウンロードする。
