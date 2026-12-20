@@ -17,27 +17,19 @@ struct TranscribeCLI: AsyncParsableCommand {
     @Option(name: [.short, .customLong("locale")], help: "文字起こしに使用するロケール (BCP-47)。例: ja-JP, en-US")
     var localeIdentifier: String?
 
-    @Flag(name: [.short, .long], help: "話者分離を行い、発言ごとに話者を付けて出力します。初回はモデルをダウンロードします。")
-    var diarize = false
-
-    @Option(name: .customLong("min-speakers"), help: "話者分離で推定する話者数の下限")
-    var minSpeakers: Int?
-
-    @Option(name: .customLong("max-speakers"), help: "話者分離で推定する話者数の上限")
-    var maxSpeakers: Int?
+    @Option(
+        name: [.short, .long],
+        defaultAsFlag: .auto,
+        help: ArgumentHelp(
+            "話者分離を行い、発言ごとに話者を付けて出力します。話者数を指定するとその人数に分けます。初回はモデルをダウンロードします。",
+            valueName: "speakers"
+        )
+    )
+    var diarize: SpeakerCount?
 
     mutating func validate() throws {
-        if let minSpeakers, minSpeakers < 1 {
-            throw ValidationError("--min-speakers は 1 以上を指定してください")
-        }
-        if let maxSpeakers, maxSpeakers < 1 {
-            throw ValidationError("--max-speakers は 1 以上を指定してください")
-        }
-        if let minSpeakers, let maxSpeakers, minSpeakers > maxSpeakers {
-            throw ValidationError("--min-speakers は --max-speakers 以下にしてください")
-        }
-        if !diarize && (minSpeakers != nil || maxSpeakers != nil) {
-            throw ValidationError("--min-speakers / --max-speakers は --diarize と一緒に指定してください")
+        if case .exactly(let count) = diarize, count < 1 {
+            throw ValidationError("--diarize の話者数は 1 以上を指定してください")
         }
     }
 
@@ -53,8 +45,13 @@ struct TranscribeCLI: AsyncParsableCommand {
         let stream = try await transcriber.transcribe(audioFileURL: url)
 
         let diarization: Task<[SpeakerSegment], Error>?
-        if diarize {
-            let diarizer = SpeakerDiarizer(minSpeakers: minSpeakers, maxSpeakers: maxSpeakers)
+        if let diarize {
+            let speakers: Int? =
+                switch diarize {
+                case .auto: nil
+                case .exactly(let count): count
+                }
+            let diarizer = SpeakerDiarizer(minSpeakers: speakers, maxSpeakers: speakers)
             diarization = Task {
                 try await diarizer.diarize(audioFileURL: url)
             }
