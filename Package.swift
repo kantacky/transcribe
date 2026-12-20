@@ -27,19 +27,19 @@ let package = Package(
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.7"),
     ],
     targets: [
-        .target(
-            name: "Core",
-            dependencies: [
-                .product(name: "FluidAudio", package: "FluidAudio"),
-            ],
-            swiftSettings: swiftSettings
-        ),
         .executableTarget(
             name: "CLI",
             dependencies: [
                 "Core",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
+        ),
+        .target(
+            name: "Core",
+            dependencies: [
+                .product(name: "FluidAudio", package: "FluidAudio"),
+            ],
+            swiftSettings: swiftSettings
         ),
     ],
     swiftLanguageModes: [.v6]
