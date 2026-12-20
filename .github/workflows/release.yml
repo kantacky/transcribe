@@ -83,12 +83,26 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.version }}
       - uses: tryswift/setup-swift@0c7cdcb0632fe7780d0caca2ac859c1a5a5d3b43 # main
+      - name: Embed version
+        run: |
+          file=Sources/CLI/Version.swift
+          sed -i '' "s/^let transcribeVersion = .*/let transcribeVersion = \"$VERSION\"/" "$file"
+          if ! grep -qx "let transcribeVersion = \"$VERSION\"" "$file"; then
+            echo "::error::Failed to embed version into $file."
+            exit 1
+          fi
       - name: Build
         run: swift build --configuration release --product TranscribeCLI --arch arm64
       - name: Resolve binary path
         run: echo "BIN_PATH=$(swift build --configuration release --arch arm64 --show-bin-path)" >> "$GITHUB_ENV"
       - name: Smoke test
-        run: '"$BIN_PATH/TranscribeCLI" --help'
+        run: |
+          "$BIN_PATH/TranscribeCLI" --help
+          actual=$("$BIN_PATH/TranscribeCLI" --version)
+          if [ "$actual" != "$VERSION" ]; then
+            echo "::error::--version printed '$actual', expected '$VERSION'."
+            exit 1
+          fi
       - name: Package
         id: package
         run: |
@@ -176,6 +190,7 @@ jobs:
 
             test do
               assert_match "transcribe", shell_output("#{bin}/transcribe --help")
+              assert_equal version.to_s, shell_output("#{bin}/transcribe --version").strip
             end
           end
           EOF
