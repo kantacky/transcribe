@@ -1,5 +1,5 @@
-import Foundation
 import Core
+import Foundation
 
 struct TranscriptSegment: Identifiable, Equatable {
     init(

@@ -1,5 +1,5 @@
-import Foundation
 import Core
+import Foundation
 
 /// 文字起こしの区間に話者分離の結果を対応付ける。
 ///
