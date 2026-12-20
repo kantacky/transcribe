@@ -1,5 +1,5 @@
 import Foundation
-import TranscribeDomain
+public import TranscribeDomain
 
 public enum TranscriptTextExporter {
     public static func fileName(for sourceFileName: String?) -> String {

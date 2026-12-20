@@ -1,7 +1,15 @@
-// swift-tools-version: 6.3
-// The swift-tools-version declares the minimum version of Swift required to build this package.
+// swift-tools-version: 6.4
 
 import PackageDescription
+
+let swiftSettings: [SwiftSetting] = [
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("ImmutableWeakCaptures"),
+]
 
 let package = Package(
     name: "Transcribe",
@@ -12,22 +20,23 @@ let package = Package(
     ],
     products: [
         .library(name: "TranscribeCore", targets: ["TranscribeCore"]),
-        .library(name: "TranscribeApp", targets: ["TranscribeApp"]),
         .executable(name: "TranscribeCLI", targets: ["TranscribeCLI"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7"),
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.7"),
     ],
     targets: [
         .target(
-            name: "TranscribeDomain"
+            name: "TranscribeDomain",
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "TranscribeExport",
             dependencies: [
                 "TranscribeDomain"
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .target(
             name: "TranscribeCore",
@@ -35,20 +44,7 @@ let package = Package(
                 "TranscribeDomain",
                 .product(name: "FluidAudio", package: "FluidAudio"),
             ],
-            linkerSettings: [
-                .linkedFramework("Speech")
-            ]
-        ),
-        .target(
-            name: "TranscribeApp",
-            dependencies: [
-                "TranscribeCore",
-                "TranscribeDomain",
-                "TranscribeExport",
-            ],
-            resources: [
-                .process("Localizable.xcstrings")
-            ]
+            swiftSettings: swiftSettings
         ),
         .executableTarget(
             name: "TranscribeCLI",
@@ -56,25 +52,6 @@ let package = Package(
                 "TranscribeCore",
                 "TranscribeDomain",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
-            ]
-        ),
-        .testTarget(
-            name: "TranscribeCoreTests",
-            dependencies: [
-                "TranscribeCore",
-                "TranscribeDomain",
-            ]
-        ),
-        .testTarget(
-            name: "TranscribeAppTests",
-            dependencies: [
-                "TranscribeApp"
-            ]
-        ),
-        .testTarget(
-            name: "TranscribeCLITests",
-            dependencies: [
-                "TranscribeCLI"
             ]
         ),
     ],

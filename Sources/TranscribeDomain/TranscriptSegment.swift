@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct TranscriptSegment: Identifiable, Equatable {
     public init(

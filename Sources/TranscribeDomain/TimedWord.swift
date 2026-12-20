@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// 認識結果の単語 (run) と、その音声上の時刻。
 public struct TimedWord: Sendable, Equatable {

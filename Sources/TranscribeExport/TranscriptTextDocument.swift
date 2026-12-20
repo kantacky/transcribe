@@ -1,5 +1,5 @@
-import SwiftUI
-import UniformTypeIdentifiers
+public import SwiftUI
+public import UniformTypeIdentifiers
 
 public struct TranscriptTextDocument: FileDocument {
     public static var readableContentTypes: [UTType] {

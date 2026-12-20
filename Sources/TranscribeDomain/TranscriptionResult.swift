@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public struct TranscriptionResult: Sendable {
     public enum Kind: Sendable {

@@ -1,6 +1,6 @@
-import AVFoundation
+public import AVFoundation
 import Speech
-import TranscribeDomain
+public import TranscribeDomain
 
 public final actor Transcriber {
     private let locale: Locale
@@ -21,14 +21,14 @@ public final actor Transcriber {
 
     public func transcribe(
         audioFileURL: URL
-    ) async throws -> AsyncThrowingStream<TranscriptionResult, Error> {
+    ) async throws -> AsyncThrowingStream<TranscriptionResult, any Error> {
         let audioBuffers = try audioBuffers(from: audioFileURL)
         return try await transcribe(audioBuffers: audioBuffers)
     }
 
     public func transcribe(
-        audioBuffers: AsyncThrowingStream<AVAudioPCMBuffer, Error>
-    ) async throws -> AsyncThrowingStream<TranscriptionResult, Error> {
+        audioBuffers: AsyncThrowingStream<AVAudioPCMBuffer, any Error>
+    ) async throws -> AsyncThrowingStream<TranscriptionResult, any Error> {
         let transcriber = SpeechTranscriber(
             locale: locale,
             transcriptionOptions: [],
@@ -126,7 +126,7 @@ public final actor Transcriber {
     private func audioBuffers(
         from url: URL,
         frameCapacity: AVAudioFrameCount = 4_096
-    ) throws -> AsyncThrowingStream<AVAudioPCMBuffer, Error> {
+    ) throws -> AsyncThrowingStream<AVAudioPCMBuffer, any Error> {
         let audioFile = try AVAudioFile(forReading: url)
 
         return AsyncThrowingStream { continuation in

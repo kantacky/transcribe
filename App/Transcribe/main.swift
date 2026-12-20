@@ -1,3 +1,0 @@
-import TranscribeApp
-
-TranscribeApp.main()
