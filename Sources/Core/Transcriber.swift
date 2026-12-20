@@ -1,15 +1,21 @@
 public import AVFoundation
+@preconcurrency import FluidAudio
 import Speech
 
 public final actor Transcriber {
     private let locale: Locale
+    private let engine: TranscriptionEngine
     private let converter = BufferConverter()
 
     private var transcriber: SpeechTranscriber?
     private var analyzer: SpeechAnalyzer?
 
-    public init(locale: Locale = .current) {
+    /// - Parameters:
+    ///   - locale: 文字起こしする言語。`parakeetUltra` は言語を自動判別し、`parakeetJapanese` は日本語専用のため使わない。
+    ///   - engine: 認識エンジン。`speech` 以外は録音全体を処理してから確定結果だけを返す。
+    public init(locale: Locale = .current, engine: TranscriptionEngine = .speech) {
         self.locale = locale
+        self.engine = engine
     }
 
     public static var supportedLocales: [Locale] {
@@ -21,6 +27,10 @@ public final actor Transcriber {
     public func transcribe(
         audioFileURL: URL
     ) async throws -> AsyncThrowingStream<TranscriptionResult, any Error> {
+        if engine.isBatch {
+            let samples = try AudioConverter().resampleAudioFile(audioFileURL)
+            return batchResults(samples: { samples })
+        }
         let audioBuffers = try audioBuffers(from: audioFileURL)
         return try await transcribe(audioBuffers: audioBuffers)
     }
@@ -28,6 +38,17 @@ public final actor Transcriber {
     public func transcribe(
         audioBuffers: AsyncThrowingStream<AVAudioPCMBuffer, any Error>
     ) async throws -> AsyncThrowingStream<TranscriptionResult, any Error> {
+        if engine.isBatch {
+            return batchResults(samples: {
+                let converter = AudioConverter()
+                var samples: [Float] = []
+                for try await buffer in audioBuffers {
+                    samples.append(contentsOf: try converter.resampleBuffer(buffer))
+                }
+                return samples
+            })
+        }
+
         let transcriber = SpeechTranscriber(
             locale: locale,
             transcriptionOptions: [],
@@ -120,6 +141,34 @@ public final actor Transcriber {
         }
 
         return resultStream
+    }
+
+    /// FluidAudio のエンジンで録音全体を処理し、確定結果だけを流す。
+    private func batchResults(
+        samples: sending @escaping () async throws -> [Float]
+    ) -> AsyncThrowingStream<TranscriptionResult, any Error> {
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: TranscriptionResult.self)
+        let task = Task {
+            do {
+                let results = try await FluidAudioTranscriber.transcribe(
+                    samples: try await samples(),
+                    engine: engine,
+                    locale: locale
+                )
+                for result in results {
+                    continuation.yield(result)
+                }
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+
+        continuation.onTermination = { _ in
+            task.cancel()
+        }
+
+        return stream
     }
 
     private func audioBuffers(
