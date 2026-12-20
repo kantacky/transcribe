@@ -36,9 +36,26 @@ struct TranscribeCLI: AsyncParsableCommand {
     )
     var diarize: SpeakerCount?
 
+    @Option(
+        name: .long,
+        help: ArgumentHelp(
+            "話者分離に使うモデル (vbx, sortformer, ls-eend)。省略時は vbx。話者数を指定できるのは vbx だけです。",
+            valueName: "model"
+        )
+    )
+    var diarizer: DiarizationModel?
+
     mutating func validate() throws {
         if case .exactly(let count) = diarize, count < 1 {
             throw ValidationError("--diarize の話者数は 1 以上を指定してください")
+        }
+        if let diarizer {
+            guard diarize != nil else {
+                throw ValidationError("--diarizer は --diarize と一緒に指定してください")
+            }
+            if case .exactly = diarize, !diarizer.supportsSpeakerCount {
+                throw ValidationError("--diarizer \(diarizer.rawValue) では話者数を指定できません")
+            }
         }
     }
 
@@ -63,7 +80,11 @@ struct TranscribeCLI: AsyncParsableCommand {
                 case .auto: nil
                 case .exactly(let count): count
                 }
-            let diarizer = SpeakerDiarizer(minSpeakers: speakers, maxSpeakers: speakers)
+            let diarizer = SpeakerDiarizer(
+                model: diarizer ?? .vbx,
+                minSpeakers: speakers,
+                maxSpeakers: speakers
+            )
             diarization = Task {
                 try await diarizer.diarize(audioFileURL: url)
             }
