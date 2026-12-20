@@ -3,7 +3,8 @@
 [![CI](https://github.com/kantacky/transcribe/actions/workflows/ci.yml/badge.svg)](https://github.com/kantacky/transcribe/actions/workflows/ci.yml)
 
 音声ファイルをリアルタイムに文字起こしする macOS 向け CLI と Swift ライブラリです。
-文字起こしには Apple の Speech フレームワーク（`SpeechAnalyzer` / `SpeechTranscriber`）を使います。
+文字起こしには既定で Apple の Speech フレームワーク（`SpeechAnalyzer` / `SpeechTranscriber`）を使い、
+[FluidAudio](https://github.com/FluidInference/FluidAudio) のローカルモデルに切り替えることもできます。
 
 ## Requirements
 
@@ -21,12 +22,14 @@ brew install kantacky/tap/transcribe
 ```zsh
 transcribe meeting.m4a
 transcribe meeting.m4a --locale en-US
+transcribe meeting.m4a --engine cohere --locale ja-JP
 transcribe --version
 ```
 
 | オプション | 説明 |
 | --- | --- |
 | `-l`, `--locale <locale>` | 文字起こしに使うロケール（BCP-47、例: `ja-JP`, `en-US`）。省略時はシステムのロケール |
+| `-e`, `--engine <engine>` | 認識エンジン（`speech`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
 | `--version` | バージョンを表示する |
 
@@ -37,6 +40,20 @@ transcribe --version
 [0:00] こんにちは。
 [0:03] よろしくお願いします。
 ```
+
+## Engines
+
+`--engine`（`-e`）で認識エンジンを選べます。`speech` 以外は FluidAudio の Core ML モデルを使い、初回はモデルをダウンロードします。
+`speech` 以外は録音全体を処理してから確定した発言をまとめて出力するため、途中結果は表示しません。
+
+| エンジン | モデル | 言語 |
+| --- | --- | --- |
+| `speech`（既定） | Apple Speech フレームワーク | `--locale` で指定 |
+| `parakeet-ultra` | Parakeet Ultra | 英語を含む欧州 25 言語（自動判別。`--locale` は使わない） |
+| `parakeet-ja` | Parakeet TDT Japanese | 日本語のみ（`--locale` は使わない） |
+| `cohere` | Cohere Transcribe 2.0 Nano | 日本語・英語・中国語・韓国語など 14 言語（`--locale` の言語を使う） |
+
+`parakeet-ja` は、複数の文が続く区間で一部の文が抜け落ちることがあります（モデルの既知の制限）。
 
 ## Speaker diarization
 
@@ -72,7 +89,7 @@ Swift Package Manager で `Transcribe` ライブラリとして利用できま�
 ```swift
 import Core
 
-let transcriber = Transcriber(locale: Locale(identifier: "ja-JP"))
+let transcriber = Transcriber(locale: Locale(identifier: "ja-JP"))  // engine: .cohere などで切り替え
 for try await result in try await transcriber.transcribe(audioFileURL: url) {
     if result.kind == .final {
         print(String(result.text.characters))
