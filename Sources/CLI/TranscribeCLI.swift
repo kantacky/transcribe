@@ -7,7 +7,8 @@ import Core
 struct TranscribeCLI: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "transcribe",
-        abstract: "指定した音声ファイルをリアルタイムに文字起こしして標準出力に出力します。"
+        abstract: "指定した音声ファイルをリアルタイムに文字起こしして標準出力に出力します。",
+        version: transcribeVersion
     )
 
     @Argument(help: "文字起こしする音声ファイルのパス")
