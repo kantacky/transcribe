@@ -1,21 +1,20 @@
 # Transcribe
 
 [![CI](https://github.com/kantacky/transcribe/actions/workflows/ci.yml/badge.svg)](https://github.com/kantacky/transcribe/actions/workflows/ci.yml)
+[![Swift](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)](https://www.swift.org)
+[![Platforms](https://img.shields.io/badge/Platforms-macOS%2026%20%7C%20iOS%2026%20%7C%20visionOS%2026-blue)](#library)
 
 音声ファイルをリアルタイムに文字起こしする macOS 向け CLI と Swift ライブラリです。
 文字起こしには既定で Apple の Speech フレームワーク（`SpeechAnalyzer` / `SpeechTranscriber`）を使い、
 [FluidAudio](https://github.com/FluidInference/FluidAudio) のローカルモデルに切り替えることもできます。
-
-## Requirements
-
-- macOS 26 (Tahoe) 以降、Apple シリコン（Homebrew 版は arm64 のみ）
-- ソースからビルドする場合は Swift 6.4
 
 ## Install CLI
 
 ```zsh
 brew install kantacky/tap/transcribe
 ```
+
+Homebrew 版は Apple シリコン（arm64）のみ対応しています。
 
 ## Usage
 
