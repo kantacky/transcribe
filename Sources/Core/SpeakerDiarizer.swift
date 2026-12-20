@@ -2,16 +2,18 @@
 @preconcurrency import FluidAudio
 public import Foundation
 
-/// FluidAudio のオフラインパイプライン (pyannote 系) で話者分離する。
-/// 初回はモデルをダウンロードする。
+/// FluidAudio のモデルで話者分離する。初回はモデルをダウンロードする。
 public final actor SpeakerDiarizer {
+    private let model: DiarizationModel
     private let minSpeakers: Int?
     private let maxSpeakers: Int?
 
     /// - Parameters:
-    ///   - minSpeakers: 推定する話者数の下限 (`nil` なら自動推定)。
-    ///   - maxSpeakers: 推定する話者数の上限 (`nil` なら自動推定)。
-    public init(minSpeakers: Int? = nil, maxSpeakers: Int? = nil) {
+    ///   - model: 話者分離に使うモデル。
+    ///   - minSpeakers: 推定する話者数の下限 (`nil` なら自動推定)。`model` が `.vbx` のときだけ効く。
+    ///   - maxSpeakers: 推定する話者数の上限 (`nil` なら自動推定)。`model` が `.vbx` のときだけ効く。
+    public init(model: DiarizationModel = .vbx, minSpeakers: Int? = nil, maxSpeakers: Int? = nil) {
+        self.model = model
         self.minSpeakers = minSpeakers
         self.maxSpeakers = maxSpeakers
     }
@@ -19,6 +21,18 @@ public final actor SpeakerDiarizer {
     public func diarize(audioFileURL: URL) async throws -> [SpeakerSegment] {
         // FluidAudio の debug ログがライブ表示に混ざらないようにする。
         AppLogger.minimumLevel = .warning
+        let segments: [(id: String, start: TimeInterval, end: TimeInterval)] =
+            switch model {
+            case .vbx: try await diarizeWithVBx(audioFileURL: audioFileURL)
+            case .sortformer: try await diarizeWithSortformer(audioFileURL: audioFileURL)
+            case .lsEEND: try await diarizeWithLSEEND(audioFileURL: audioFileURL)
+            }
+        return Self.normalize(segments)
+    }
+
+    private func diarizeWithVBx(
+        audioFileURL: URL
+    ) async throws -> [(id: String, start: TimeInterval, end: TimeInterval)] {
         var config = OfflineDiarizerConfig.default
         config.clustering.minSpeakers = minSpeakers
         config.clustering.maxSpeakers = maxSpeakers
@@ -45,15 +59,44 @@ public final actor SpeakerDiarizer {
             return []
         }
 
-        return Self.normalize(
-            result.segments.map {
+        return result.segments.map {
+            (
+                id: $0.speakerId,
+                start: TimeInterval($0.startTimeSeconds),
+                end: TimeInterval($0.endTimeSeconds)
+            )
+        }
+    }
+
+    private func diarizeWithSortformer(
+        audioFileURL: URL
+    ) async throws -> [(id: String, start: TimeInterval, end: TimeInterval)] {
+        let diarizer = OfflineSortformerDiarizer()
+        try await diarizer.initializeFromHuggingFace()
+        let timeline = try diarizer.processComplete(audioFileURL: audioFileURL)
+        return Self.segments(of: timeline)
+    }
+
+    private func diarizeWithLSEEND(
+        audioFileURL: URL
+    ) async throws -> [(id: String, start: TimeInterval, end: TimeInterval)] {
+        let diarizer = try await LSEENDDiarizer(variant: .dihard3)
+        let timeline = try diarizer.processComplete(audioFileURL: audioFileURL)
+        return Self.segments(of: timeline)
+    }
+
+    private static func segments(
+        of timeline: DiarizerTimeline
+    ) -> [(id: String, start: TimeInterval, end: TimeInterval)] {
+        timeline.speakers.values.flatMap { speaker in
+            speaker.finalizedSegments.map {
                 (
-                    id: $0.speakerId,
-                    start: TimeInterval($0.startTimeSeconds),
-                    end: TimeInterval($0.endTimeSeconds)
+                    id: String($0.speakerIndex),
+                    start: TimeInterval($0.startTime),
+                    end: TimeInterval($0.endTime)
                 )
             }
-        )
+        }
     }
 
     /// 話者 ID を最初に話した順の番号 (1 始まり) に振り直す。
