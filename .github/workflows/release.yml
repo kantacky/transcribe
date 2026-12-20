@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.tag.outputs.version }}
-      - uses: tryswift/setup-swift@0c7cdcb0632fe7780d0caca2ac859c1a5a5d3b43 # main
+      - uses: tryswift/setup-swift@8878a700c23da36ceec2cc4951e23013277683eb # v1.3.0
       - name: Embed version
         run: |
           file=Sources/CLI/Version.swift
