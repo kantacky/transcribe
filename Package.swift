@@ -36,9 +36,7 @@ let package = Package(
         ),
         .target(
             name: "Core",
-            dependencies: [
-                .product(name: "FluidAudio", package: "FluidAudio"),
-            ],
+            dependencies: [.product(name: "FluidAudio", package: "FluidAudio")],
             swiftSettings: swiftSettings
         ),
         .testTarget(
