@@ -19,8 +19,8 @@ let package = Package(
         .macOS(.v26),
     ],
     products: [
-        .library(name: "TranscribeCore", targets: ["TranscribeCore"]),
-        .executable(name: "TranscribeCLI", targets: ["TranscribeCLI"]),
+        .library(name: "Transcribe", targets: ["Core"]),
+        .executable(name: "TranscribeCLI", targets: ["CLI"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
@@ -28,16 +28,16 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "TranscribeCore",
+            name: "Core",
             dependencies: [
                 .product(name: "FluidAudio", package: "FluidAudio"),
             ],
             swiftSettings: swiftSettings
         ),
         .executableTarget(
-            name: "TranscribeCLI",
+            name: "CLI",
             dependencies: [
-                "TranscribeCore",
+                "Core",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
