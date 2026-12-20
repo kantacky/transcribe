@@ -27,9 +27,7 @@ transcribe --version
 | オプション | 説明 |
 | --- | --- |
 | `-l`, `--locale <locale>` | 文字起こしに使うロケール（BCP-47、例: `ja-JP`, `en-US`）。省略時はシステムのロケール |
-| `-d`, `--diarize` | 話者分離を行い、発言ごとに話者を付けて出力する |
-| `--min-speakers <n>` | 話者分離で推定する話者数の下限（`--diarize` と併用） |
-| `--max-speakers <n>` | 話者分離で推定する話者数の上限（`--diarize` と併用） |
+| `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
 | `--version` | バージョンを表示する |
 
 確定した発言を `[分:秒] テキスト` の形式で標準出力に出力します。
@@ -43,12 +41,13 @@ transcribe --version
 ## Speaker diarization
 
 `--diarize`（`-d`）で話者分離を行い、発言ごとに話者を付けて出力します。
+話者数は自動で推定しますが、人数が分かっているときは `-d 3` のように指定すると精度が上がります。
 話者分離には [FluidAudio](https://github.com/FluidInference/FluidAudio) のオフラインパイプラインを使い、初回はモデルをダウンロードします。
 話者分離は録音全体を見て行うため、確定した文字起こしは最後にまとめて出力されます。
 
 ```zsh
 transcribe meeting.m4a --diarize --locale ja-JP
-transcribe meeting.m4a --diarize --min-speakers 2 --max-speakers 3
+transcribe meeting.m4a -d 3
 ```
 
 ```text
