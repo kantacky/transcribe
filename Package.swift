@@ -32,13 +32,6 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
-            name: "TranscribeExport",
-            dependencies: [
-                "TranscribeDomain"
-            ],
-            swiftSettings: swiftSettings
-        ),
-        .target(
             name: "TranscribeCore",
             dependencies: [
                 "TranscribeDomain",
