@@ -20,7 +20,7 @@ struct TranscribeCLI: AsyncParsableCommand {
     @Option(
         name: [.short, .long],
         help: ArgumentHelp(
-            "文字起こしに使う認識エンジン。speech 以外は初回にモデルをダウンロードし、録音全体を処理してから結果を出力します。",
+            "文字起こしに使う認識エンジン。speech と dictation 以外は初回にモデルをダウンロードし、録音全体を処理してから結果を出力します。",
             valueName: "engine"
         )
     )
