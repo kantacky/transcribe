@@ -45,7 +45,28 @@ struct TranscribeCLI: AsyncParsableCommand {
     )
     var diarizer: DiarizationModel?
 
+    @Option(
+        name: .long,
+        help: ArgumentHelp(
+            "話者をまとめる距離の閾値 (0〜2)。大きいほど似た声を同じ話者にまとめ、話者数が少なくなります。--diarizer vbx で使えます。省略時は 0.6。",
+            valueName: "value"
+        )
+    )
+    var clusteringThreshold: Double?
+
     mutating func validate() throws {
+        if let clusteringThreshold {
+            guard diarize != nil else {
+                throw ValidationError("--clustering-threshold は --diarize と一緒に指定してください")
+            }
+            let model = diarizer ?? .vbx
+            guard model.supportsClusteringThreshold else {
+                throw ValidationError("--diarizer \(model.rawValue) では --clustering-threshold を使えません")
+            }
+            guard SpeakerDiarizer.clusteringThresholdRange.contains(clusteringThreshold) else {
+                throw ValidationError("--clustering-threshold は 0 以上 2 以下を指定してください")
+            }
+        }
         if case .exactly(let count) = diarize, count < 1 {
             throw ValidationError("--diarize の話者数は 1 以上を指定してください")
         }
@@ -83,7 +104,8 @@ struct TranscribeCLI: AsyncParsableCommand {
             let diarizer = SpeakerDiarizer(
                 model: diarizer ?? .vbx,
                 minSpeakers: speakers,
-                maxSpeakers: speakers
+                maxSpeakers: speakers,
+                clusteringThreshold: clusteringThreshold
             )
             diarization = Task {
                 try await diarizer.diarize(audioFileURL: url)
