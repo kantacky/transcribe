@@ -15,4 +15,9 @@ public enum DiarizationModel: String, CaseIterable, Sendable {
     public var supportsSpeakerCount: Bool {
         self == .vbx
     }
+
+    /// 話者をまとめる閾値 (`clusteringThreshold`) を指定できるか。
+    public var supportsClusteringThreshold: Bool {
+        self == .vbx
+    }
 }

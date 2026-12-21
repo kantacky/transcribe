@@ -7,16 +7,28 @@ public final actor SpeakerDiarizer {
     private let model: DiarizationModel
     private let minSpeakers: Int?
     private let maxSpeakers: Int?
+    private let clusteringThreshold: Double?
 
     /// - Parameters:
     ///   - model: 話者分離に使うモデル。
     ///   - minSpeakers: 推定する話者数の下限 (`nil` なら自動推定)。`model` が `.vbx` のときだけ効く。
     ///   - maxSpeakers: 推定する話者数の上限 (`nil` なら自動推定)。`model` が `.vbx` のときだけ効く。
-    public init(model: DiarizationModel = .vbx, minSpeakers: Int? = nil, maxSpeakers: Int? = nil) {
+    ///   - clusteringThreshold: 話者をまとめる距離の閾値 (0〜2、`nil` なら FluidAudio の既定値)。
+    ///     大きいほど似た声を同じ話者にまとめ、話者数が少なくなる。`model` が `.vbx` のときだけ効く。
+    public init(
+        model: DiarizationModel = .vbx,
+        minSpeakers: Int? = nil,
+        maxSpeakers: Int? = nil,
+        clusteringThreshold: Double? = nil
+    ) {
         self.model = model
         self.minSpeakers = minSpeakers
         self.maxSpeakers = maxSpeakers
+        self.clusteringThreshold = clusteringThreshold
     }
+
+    /// `clusteringThreshold` に指定できる範囲。
+    public static let clusteringThresholdRange: ClosedRange<Double> = 0...2
 
     public func diarize(audioFileURL: URL) async throws -> [SpeakerSegment] {
         // FluidAudio の debug ログがライブ表示に混ざらないようにする。
@@ -36,6 +48,9 @@ public final actor SpeakerDiarizer {
         var config = OfflineDiarizerConfig.default
         config.clustering.minSpeakers = minSpeakers
         config.clustering.maxSpeakers = maxSpeakers
+        if let clusteringThreshold {
+            config.clustering.threshold = clusteringThreshold
+        }
 
         let manager = OfflineDiarizerManager(config: config)
         let modelConfiguration = MLModelConfiguration()
