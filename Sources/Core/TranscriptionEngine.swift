@@ -4,6 +4,10 @@ public enum TranscriptionEngine: String, CaseIterable, Sendable {
     /// 途中結果を随時返す。
     case speech
 
+    /// Apple の Speech フレームワークの `DictationTranscriber`。途中結果を随時返す。
+    /// 日本語では `speech` より精度が低い。
+    case dictation
+
     /// FluidAudio の Parakeet Ultra。英語を含む欧州 25 言語。言語は自動判別する。
     case parakeetUltra = "parakeet-ultra"
 
@@ -15,6 +19,9 @@ public enum TranscriptionEngine: String, CaseIterable, Sendable {
 
     /// 録音全体を処理してから結果を返すか (途中結果を返さないか)。
     public var isBatch: Bool {
-        self != .speech
+        switch self {
+        case .speech, .dictation: false
+        case .parakeetUltra, .parakeetJapanese, .cohere: true
+        }
     }
 }

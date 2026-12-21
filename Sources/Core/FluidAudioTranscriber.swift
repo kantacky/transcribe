@@ -17,7 +17,7 @@ enum FluidAudioTranscriber {
         let duration = TimeInterval(samples.count) / TimeInterval(CohereAsrConfig.sampleRate)
 
         switch engine {
-        case .speech:
+        case .speech, .dictation:
             preconditionFailure("Speech フレームワークは FluidAudio では扱わない")
         case .parakeetUltra:
             return try await transcribeWithParakeet(

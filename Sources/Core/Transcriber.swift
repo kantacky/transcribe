@@ -1,4 +1,5 @@
 public import AVFoundation
+import CoreMedia
 @preconcurrency import FluidAudio
 import Speech
 
@@ -8,12 +9,11 @@ public final actor Transcriber {
     private let pauseThreshold: TimeInterval
     private let converter = BufferConverter()
 
-    private var transcriber: SpeechTranscriber?
     private var analyzer: SpeechAnalyzer?
 
     /// - Parameters:
     ///   - locale: 文字起こしする言語。`parakeetUltra` は言語を自動判別し、`parakeetJapanese` は日本語専用のため使わない。
-    ///   - engine: 認識エンジン。`speech` 以外は録音全体を処理してから確定結果だけを返す。
+    ///   - engine: 認識エンジン。`speech` と `dictation` 以外は録音全体を処理してから確定結果だけを返す。
     ///   - pauseThreshold: この秒数以上の無音があれば発言を区切る。
     ///     録音全体を 1 つのテキストとして返すエンジン (`engine.isBatch` が `true`) だけで使う。
     public init(
@@ -60,25 +60,15 @@ public final actor Transcriber {
             })
         }
 
-        let transcriber = SpeechTranscriber(
-            locale: locale,
-            transcriptionOptions: [],
-            reportingOptions: [.volatileResults],
-            attributeOptions: [.audioTimeRange]
-        )
+        let module = makeModule()
+        let analyzer = SpeechAnalyzer(modules: [module.module])
+        self.analyzer = analyzer
 
-        self.transcriber = transcriber
-        self.analyzer = SpeechAnalyzer(modules: [transcriber])
-
-        try await ensureModel(for: transcriber, locale: locale)
-
-        guard let analyzer else {
-            throw TranscriptionError.failedToSetupRecognitionStream
-        }
+        try await ensureModel(for: module)
 
         guard
             let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
-                compatibleWith: [transcriber]
+                compatibleWith: [module.module]
             )
         else {
             throw TranscriptionError.failedToSetupRecognitionStream
@@ -116,29 +106,21 @@ public final actor Transcriber {
 
         Task {
             do {
-                for try await result in transcriber.results {
-                    let kind: TranscriptionResult.Kind = result.isFinal ? .final : .volatile
-
-                    let words = result.text.runs.compactMap { run -> TimedWord? in
-                        guard let range = run.audioTimeRange else {
-                            return nil
-                        }
-                        return TimedWord(
-                            text: AttributedString(result.text[run.range]),
-                            startTime: range.start.seconds,
-                            endTime: range.end.seconds
+                switch module {
+                case .speech(let transcriber):
+                    for try await result in transcriber.results {
+                        resultContinuation.yield(
+                            Self.result(
+                                text: result.text, range: result.range, isFinal: result.isFinal)
                         )
                     }
-
-                    resultContinuation.yield(
-                        TranscriptionResult(
-                            text: result.text,
-                            kind: kind,
-                            startTime: result.range.start.seconds,
-                            endTime: result.range.end.seconds,
-                            words: words
+                case .dictation(let transcriber):
+                    for try await result in transcriber.results {
+                        resultContinuation.yield(
+                            Self.result(
+                                text: result.text, range: result.range, isFinal: result.isFinal)
                         )
-                    )
+                    }
                 }
 
                 resultContinuation.finish()
@@ -152,6 +134,68 @@ public final actor Transcriber {
         }
 
         return resultStream
+    }
+
+    /// Speech フレームワークの文字起こしモジュール。
+    private enum Module {
+        case speech(SpeechTranscriber)
+        case dictation(DictationTranscriber)
+
+        var module: any SpeechModule {
+            switch self {
+            case .speech(let transcriber): transcriber
+            case .dictation(let transcriber): transcriber
+            }
+        }
+    }
+
+    private func makeModule() -> Module {
+        switch engine {
+        case .dictation:
+            .dictation(
+                DictationTranscriber(
+                    locale: locale,
+                    contentHints: [],
+                    transcriptionOptions: [.punctuation],
+                    reportingOptions: [.volatileResults],
+                    attributeOptions: [.audioTimeRange]
+                )
+            )
+        default:
+            .speech(
+                SpeechTranscriber(
+                    locale: locale,
+                    transcriptionOptions: [],
+                    reportingOptions: [.volatileResults],
+                    attributeOptions: [.audioTimeRange]
+                )
+            )
+        }
+    }
+
+    private static func result(
+        text: AttributedString,
+        range: CMTimeRange,
+        isFinal: Bool
+    ) -> TranscriptionResult {
+        let words = text.runs.compactMap { run -> TimedWord? in
+            guard let range = run.audioTimeRange else {
+                return nil
+            }
+            return TimedWord(
+                text: AttributedString(text[run.range]),
+                startTime: range.start.seconds,
+                endTime: range.end.seconds
+            )
+        }
+
+        return TranscriptionResult(
+            text: text,
+            kind: isFinal ? .final : .volatile,
+            startTime: range.start.seconds,
+            endTime: range.end.seconds,
+            words: words
+        )
     }
 
     /// FluidAudio のエンジンで録音全体を処理し、確定結果だけを流す。
@@ -231,32 +275,30 @@ public final actor Transcriber {
         }
     }
 
-    private func ensureModel(
-        for transcriber: SpeechTranscriber,
-        locale: Locale
-    ) async throws {
-        let supportedLocales = await SpeechTranscriber.supportedLocales
-        let isSupported =
-            supportedLocales
-            .map { $0.identifier(.bcp47) }
-            .contains(locale.identifier(.bcp47))
+    private func ensureModel(for module: Module) async throws {
+        let supportedLocales: [Locale]
+        let installedLocales: [Locale]
+        switch module {
+        case .speech:
+            supportedLocales = await SpeechTranscriber.supportedLocales
+            installedLocales = await SpeechTranscriber.installedLocales
+        case .dictation:
+            supportedLocales = await DictationTranscriber.supportedLocales
+            installedLocales = await DictationTranscriber.installedLocales
+        }
 
-        guard isSupported else {
+        let identifier = locale.identifier(.bcp47)
+
+        guard supportedLocales.contains(where: { $0.identifier(.bcp47) == identifier }) else {
             throw TranscriptionError.localeNotSupported
         }
 
-        let installedLocales = await Set(SpeechTranscriber.installedLocales)
-        let isInstalled =
-            installedLocales
-            .map { $0.identifier(.bcp47) }
-            .contains(locale.identifier(.bcp47))
-
-        guard !isInstalled else {
+        guard !installedLocales.contains(where: { $0.identifier(.bcp47) == identifier }) else {
             return
         }
 
         if let downloader = try await AssetInventory.assetInstallationRequest(
-            supporting: [transcriber]
+            supporting: [module.module]
         ) {
             try await downloader.downloadAndInstall()
         }
