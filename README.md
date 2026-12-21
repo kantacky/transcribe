@@ -31,6 +31,7 @@ transcribe --version
 | `-e`, `--engine <engine>` | 認識エンジン（`speech`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
 | `--diarizer <model>` | 話者分離のモデル（`vbx`, `sortformer`, `ls-eend`）。省略時は `vbx`。[Speaker diarization](#speaker-diarization) を参照 |
+| `--clustering-threshold <value>` | 話者をまとめる距離の閾値（0〜2）。`vbx` で使える。省略時は `0.6`。[Speaker diarization](#speaker-diarization) を参照 |
 | `--version` | バージョンを表示する |
 
 確定した発言を `[分:秒] テキスト` の形式で標準出力に出力します。
@@ -70,10 +71,15 @@ transcribe --version
 | `sortformer` | 4 | NVIDIA Sortformer。雑音や発話の重なりに強く、話者の取り違えが少ない。小さい声は取りこぼしやすい |
 | `ls-eend` | 10 | LS-EEND（DIHARD III）。軽量で、発話の重なりに強い。話者がいない区間を誤検出しやすい |
 
+`vbx` では `--clustering-threshold`（0〜2、既定 `0.6`）で話者のまとめ方を調整できます。
+大きくすると似た声を同じ話者にまとめて話者数が減り、小さくすると細かく分けて話者数が増えます。
+人数が分かっているときは、閾値より話者数の指定を優先してください。
+
 ```zsh
 transcribe meeting.m4a --diarize --locale ja-JP
 transcribe meeting.m4a -d 3
 transcribe meeting.m4a -d --diarizer sortformer
+transcribe meeting.m4a -d --clustering-threshold 0.8
 ```
 
 ```text
