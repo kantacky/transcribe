@@ -30,6 +30,7 @@ transcribe --version
 | `-l`, `--locale <locale>` | 文字起こしに使うロケール（BCP-47、例: `ja-JP`, `en-US`）。省略時はシステムのロケール |
 | `-e`, `--engine <engine>` | 認識エンジン（`speech`, `dictation`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
+| `--vocabulary <file>` | 認識しやすくする語句のファイル。`dictation` と `parakeet-ultra` で使える。[Vocabulary](#vocabulary) を参照 |
 | `--diarizer <model>` | 話者分離のモデル（`vbx`, `sortformer`, `ls-eend`）。省略時は `vbx`。[Speaker diarization](#speaker-diarization) を参照 |
 | `--pause-threshold <seconds>` | この秒数以上の無音で発言を区切る。`parakeet-ultra`, `parakeet-ja`, `cohere` で使える。省略時は `1.0` |
 | `--clustering-threshold <value>` | 話者をまとめる距離の閾値（0〜2）。`vbx` で使える。省略時は `0.6`。[Speaker diarization](#speaker-diarization) を参照 |
@@ -51,7 +52,7 @@ FluidAudio のエンジンは録音全体を処理してから確定した発言
 | エンジン | モデル | 言語 |
 | --- | --- | --- |
 | `speech`（既定） | Apple Speech フレームワーク（`SpeechTranscriber`） | `--locale` で指定 |
-| `dictation` | Apple Speech フレームワーク（`DictationTranscriber`） | `--locale` で指定。日本語は `speech` より精度が低い |
+| `dictation` | Apple Speech フレームワーク（`DictationTranscriber`） | `--locale` で指定。`--vocabulary` が効くが、日本語は `speech` より精度が低い |
 | `parakeet-ultra` | Parakeet Ultra | 英語を含む欧州 25 言語（自動判別。`--locale` は使わない） |
 | `parakeet-ja` | Parakeet TDT Japanese | 日本語のみ（`--locale` は使わない） |
 | `cohere` | Cohere Transcribe 2.0 Nano | 日本語・英語・中国語・韓国語など 14 言語（`--locale` の言語を使う） |
@@ -64,6 +65,27 @@ FluidAudio のエンジンは録音全体を 1 つのテキストとして返す
 ```zsh
 transcribe meeting.m4a -e cohere --locale ja-JP --pause-threshold 0.6
 ```
+
+## Vocabulary
+
+`--vocabulary` に固有名詞や専門用語を 1 行に 1 つ書いたファイルを渡すと、その語句を認識しやすくなります。
+空行と `#` で始まる行は無視します。
+
+```text
+# 社内用語
+Kantacky
+FluidAudio
+```
+
+```zsh
+transcribe meeting.m4a -e dictation --locale en-US --vocabulary terms.txt
+transcribe meeting.m4a -e parakeet-ultra --vocabulary terms.txt
+```
+
+使えるのは `dictation` と `parakeet-ultra` だけです（`speech` は語句を反映せず、`parakeet-ja` と `cohere` はモデルが対応していません）。
+語句は認識のヒントとして使われるだけで、必ず出力に反映されるとは限りません。
+`dictation` は英語では語句が反映されますが、日本語では反映されないことがあります。
+`parakeet-ultra` では 3 文字未満の語句（CJK は 2 文字未満）は無視されます。
 
 ## Speaker diarization
 
@@ -113,7 +135,7 @@ Swift Package Manager で `Transcribe` ライブラリとして利用できま�
 ```swift
 import Core
 
-let transcriber = Transcriber(locale: Locale(identifier: "ja-JP"))  // engine: .cohere などで切り替え
+let transcriber = Transcriber(locale: Locale(identifier: "ja-JP"))  // engine: .cohere などで切り替え、vocabulary: で語句を渡す
 for try await result in try await transcriber.transcribe(audioFileURL: url) {
     if result.kind == .final {
         print(String(result.text.characters))
