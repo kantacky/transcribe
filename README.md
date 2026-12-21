@@ -31,6 +31,7 @@ transcribe --version
 | `-e`, `--engine <engine>` | 認識エンジン（`speech`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
 | `--diarizer <model>` | 話者分離のモデル（`vbx`, `sortformer`, `ls-eend`）。省略時は `vbx`。[Speaker diarization](#speaker-diarization) を参照 |
+| `--pause-threshold <seconds>` | この秒数以上の無音で発言を区切る。`parakeet-ultra`, `parakeet-ja`, `cohere` で使える。省略時は `1.0` |
 | `--clustering-threshold <value>` | 話者をまとめる距離の閾値（0〜2）。`vbx` で使える。省略時は `0.6`。[Speaker diarization](#speaker-diarization) を参照 |
 | `--version` | バージョンを表示する |
 
@@ -55,6 +56,13 @@ transcribe --version
 | `cohere` | Cohere Transcribe 2.0 Nano | 日本語・英語・中国語・韓国語など 14 言語（`--locale` の言語を使う） |
 
 `parakeet-ja` は、複数の文が続く区間で一部の文が抜け落ちることがあります（モデルの既知の制限）。
+
+FluidAudio のエンジンは録音全体を 1 つのテキストとして返すため、文末の句読点か一定以上の無音で発言を区切ります。
+無音の長さは `--pause-threshold`（秒、既定 `1.0`）で変えられます。発言が長くつながりすぎるときは小さく、細かく切れすぎるときは大きくします。
+
+```zsh
+transcribe meeting.m4a -e cohere --locale ja-JP --pause-threshold 0.6
+```
 
 ## Speaker diarization
 
