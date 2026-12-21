@@ -48,6 +48,15 @@ struct TranscribeCLI: AsyncParsableCommand {
     @Option(
         name: .long,
         help: ArgumentHelp(
+            "この秒数以上の無音で発言を区切ります。録音全体を処理するエンジン (parakeet-ultra, parakeet-ja, cohere) で使えます。省略時は 1.0。",
+            valueName: "seconds"
+        )
+    )
+    var pauseThreshold: Double?
+
+    @Option(
+        name: .long,
+        help: ArgumentHelp(
             "話者をまとめる距離の閾値 (0〜2)。大きいほど似た声を同じ話者にまとめ、話者数が少なくなります。--diarizer vbx で使えます。省略時は 0.6。",
             valueName: "value"
         )
@@ -55,6 +64,16 @@ struct TranscribeCLI: AsyncParsableCommand {
     var clusteringThreshold: Double?
 
     mutating func validate() throws {
+        if let pauseThreshold {
+            guard engine.isBatch else {
+                throw ValidationError(
+                    "--pause-threshold は --engine \(engine.rawValue) では使えません (parakeet-ultra, parakeet-ja, cohere で使えます)"
+                )
+            }
+            guard pauseThreshold > 0 else {
+                throw ValidationError("--pause-threshold は 0 より大きい値を指定してください")
+            }
+        }
         if let clusteringThreshold {
             guard diarize != nil else {
                 throw ValidationError("--clustering-threshold は --diarize と一緒に指定してください")
@@ -88,7 +107,11 @@ struct TranscribeCLI: AsyncParsableCommand {
         }
 
         let locale = localeIdentifier.map { Locale(identifier: $0) } ?? .current
-        let transcriber = Transcriber(locale: locale, engine: engine)
+        let transcriber = Transcriber(
+            locale: locale,
+            engine: engine,
+            pauseThreshold: pauseThreshold ?? Transcriber.defaultPauseThreshold
+        )
         if engine.isBatch {
             Self.printToStandardError("文字起こししています...")
         }
