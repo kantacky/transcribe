@@ -6,6 +6,7 @@ import Speech
 public final actor Transcriber {
     private let locale: Locale
     private let engine: TranscriptionEngine
+    private let vocabulary: [String]
     private let pauseThreshold: TimeInterval
     private let converter = BufferConverter()
 
@@ -14,15 +15,19 @@ public final actor Transcriber {
     /// - Parameters:
     ///   - locale: 文字起こしする言語。`parakeetUltra` は言語を自動判別し、`parakeetJapanese` は日本語専用のため使わない。
     ///   - engine: 認識エンジン。`speech` と `dictation` 以外は録音全体を処理してから確定結果だけを返す。
+    ///   - vocabulary: 認識しやすくする語句 (固有名詞や専門用語など)。
+    ///     `engine.supportsVocabulary` が `false` のエンジンでは使わない。
     ///   - pauseThreshold: この秒数以上の無音があれば発言を区切る。
     ///     録音全体を 1 つのテキストとして返すエンジン (`engine.isBatch` が `true`) だけで使う。
     public init(
         locale: Locale = .current,
         engine: TranscriptionEngine = .speech,
+        vocabulary: [String] = [],
         pauseThreshold: TimeInterval = Transcriber.defaultPauseThreshold
     ) {
         self.locale = locale
         self.engine = engine
+        self.vocabulary = vocabulary
         self.pauseThreshold = pauseThreshold
     }
 
@@ -65,6 +70,12 @@ public final actor Transcriber {
         self.analyzer = analyzer
 
         try await ensureModel(for: module)
+
+        if !vocabulary.isEmpty {
+            let context = AnalysisContext()
+            context.contextualStrings[.general] = vocabulary
+            try await analyzer.setContext(context)
+        }
 
         guard
             let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
@@ -209,6 +220,7 @@ public final actor Transcriber {
                     samples: try await samples(),
                     engine: engine,
                     locale: locale,
+                    vocabulary: vocabulary,
                     pauseThreshold: pauseThreshold
                 )
                 for result in results {

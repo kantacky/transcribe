@@ -9,6 +9,7 @@ enum FluidAudioTranscriber {
         samples: [Float],
         engine: TranscriptionEngine,
         locale: Locale,
+        vocabulary: [String],
         pauseThreshold: TimeInterval
     ) async throws -> [TranscriptionResult] {
         // FluidAudio の debug ログが出力に混ざらないようにする。
@@ -21,11 +22,11 @@ enum FluidAudioTranscriber {
             preconditionFailure("Speech フレームワークは FluidAudio では扱わない")
         case .parakeetUltra:
             return try await transcribeWithParakeet(
-                samples: samples, version: .ultra, duration: duration,
+                samples: samples, version: .ultra, vocabulary: vocabulary, duration: duration,
                 pauseThreshold: pauseThreshold)
         case .parakeetJapanese:
             return try await transcribeWithParakeet(
-                samples: samples, version: .tdtJa, duration: duration,
+                samples: samples, version: .tdtJa, vocabulary: [], duration: duration,
                 pauseThreshold: pauseThreshold)
         case .cohere:
             return try await transcribeWithCohere(
@@ -36,12 +37,16 @@ enum FluidAudioTranscriber {
     private static func transcribeWithParakeet(
         samples: [Float],
         version: AsrModelVersion,
+        vocabulary: [String],
         duration: TimeInterval,
         pauseThreshold: TimeInterval
     ) async throws -> [TranscriptionResult] {
         let models = try await AsrModels.downloadAndLoad(version: version)
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
+        if !vocabulary.isEmpty {
+            await manager.setCustomVocabulary(vocabulary.map { CustomVocabularyTerm(text: $0) })
+        }
 
         var decoderState = TdtDecoderState.make(decoderLayers: version.decoderLayers)
         let result = try await manager.transcribe(samples, decoderState: &decoderState)
