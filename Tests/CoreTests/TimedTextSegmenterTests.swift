@@ -59,6 +59,23 @@ import Testing
         #expect(texts(results) == ["first part", "second part"])
     }
 
+    @Test func usesGivenPauseThreshold() {
+        let timings = [
+            Timing(word: "first", startTime: 0.0, endTime: 0.3),
+            Timing(word: "part", startTime: 0.3, endTime: 0.6),
+            Timing(word: "second", startTime: 1.2, endTime: 1.5),
+            Timing(word: "part", startTime: 1.5, endTime: 1.8),
+        ]
+
+        let byDefault = TimedTextSegmenter.segments(
+            text: "first part second part", timings: timings, duration: 2)
+        let shorter = TimedTextSegmenter.segments(
+            text: "first part second part", timings: timings, duration: 2, pauseThreshold: 0.5)
+
+        #expect(texts(byDefault) == ["first part second part"])
+        #expect(texts(shorter) == ["first part", "second part"])
+    }
+
     @Test func skipsWordsNotFoundInText() {
         let words = TimedTextSegmenter.align(
             text: "a b c",

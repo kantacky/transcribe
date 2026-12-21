@@ -5,6 +5,7 @@ import Speech
 public final actor Transcriber {
     private let locale: Locale
     private let engine: TranscriptionEngine
+    private let pauseThreshold: TimeInterval
     private let converter = BufferConverter()
 
     private var transcriber: SpeechTranscriber?
@@ -13,10 +14,20 @@ public final actor Transcriber {
     /// - Parameters:
     ///   - locale: 文字起こしする言語。`parakeetUltra` は言語を自動判別し、`parakeetJapanese` は日本語専用のため使わない。
     ///   - engine: 認識エンジン。`speech` 以外は録音全体を処理してから確定結果だけを返す。
-    public init(locale: Locale = .current, engine: TranscriptionEngine = .speech) {
+    ///   - pauseThreshold: この秒数以上の無音があれば発言を区切る。
+    ///     録音全体を 1 つのテキストとして返すエンジン (`engine.isBatch` が `true`) だけで使う。
+    public init(
+        locale: Locale = .current,
+        engine: TranscriptionEngine = .speech,
+        pauseThreshold: TimeInterval = Transcriber.defaultPauseThreshold
+    ) {
         self.locale = locale
         self.engine = engine
+        self.pauseThreshold = pauseThreshold
     }
+
+    /// `pauseThreshold` の既定値 (秒)。
+    public static let defaultPauseThreshold: TimeInterval = TimedTextSegmenter.defaultPauseThreshold
 
     public static var supportedLocales: [Locale] {
         get async {
@@ -153,7 +164,8 @@ public final actor Transcriber {
                 let results = try await FluidAudioTranscriber.transcribe(
                     samples: try await samples(),
                     engine: engine,
-                    locale: locale
+                    locale: locale,
+                    pauseThreshold: pauseThreshold
                 )
                 for result in results {
                     continuation.yield(result)

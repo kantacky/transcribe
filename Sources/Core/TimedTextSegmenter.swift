@@ -11,17 +11,19 @@ enum TimedTextSegmenter {
         var endTime: TimeInterval
     }
 
-    /// この秒数以上の無音があれば発言を区切る。
-    static let pauseThreshold: TimeInterval = 1.0
+    /// 発言を区切る無音の長さの既定値 (秒)。
+    static let defaultPauseThreshold: TimeInterval = 1.0
 
     private static let sentenceTerminators: Set<Character> = [
         "。", "．", "！", "？", ".", "!", "?",
     ]
 
+    /// - Parameter pauseThreshold: この秒数以上の無音があれば発言を区切る。
     static func segments(
         text: String,
         timings: [Timing],
-        duration: TimeInterval?
+        duration: TimeInterval?,
+        pauseThreshold: TimeInterval = defaultPauseThreshold
     ) -> [TranscriptionResult] {
         let words = align(text: text, timings: timings)
 

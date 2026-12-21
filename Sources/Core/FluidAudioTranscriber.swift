@@ -8,7 +8,8 @@ enum FluidAudioTranscriber {
     static func transcribe(
         samples: [Float],
         engine: TranscriptionEngine,
-        locale: Locale
+        locale: Locale,
+        pauseThreshold: TimeInterval
     ) async throws -> [TranscriptionResult] {
         // FluidAudio の debug ログが出力に混ざらないようにする。
         AppLogger.minimumLevel = .warning
@@ -20,20 +21,23 @@ enum FluidAudioTranscriber {
             preconditionFailure("Speech フレームワークは FluidAudio では扱わない")
         case .parakeetUltra:
             return try await transcribeWithParakeet(
-                samples: samples, version: .ultra, duration: duration)
+                samples: samples, version: .ultra, duration: duration,
+                pauseThreshold: pauseThreshold)
         case .parakeetJapanese:
             return try await transcribeWithParakeet(
-                samples: samples, version: .tdtJa, duration: duration)
+                samples: samples, version: .tdtJa, duration: duration,
+                pauseThreshold: pauseThreshold)
         case .cohere:
             return try await transcribeWithCohere(
-                samples: samples, locale: locale, duration: duration)
+                samples: samples, locale: locale, duration: duration, pauseThreshold: pauseThreshold)
         }
     }
 
     private static func transcribeWithParakeet(
         samples: [Float],
         version: AsrModelVersion,
-        duration: TimeInterval
+        duration: TimeInterval,
+        pauseThreshold: TimeInterval
     ) async throws -> [TranscriptionResult] {
         let models = try await AsrModels.downloadAndLoad(version: version)
         let manager = AsrManager(config: .default)
@@ -45,13 +49,15 @@ enum FluidAudioTranscriber {
         let timings = (result.tokenTimings ?? []).map {
             TimedTextSegmenter.Timing(word: $0.token, startTime: $0.startTime, endTime: $0.endTime)
         }
-        return TimedTextSegmenter.segments(text: result.text, timings: timings, duration: duration)
+        return TimedTextSegmenter.segments(
+            text: result.text, timings: timings, duration: duration, pauseThreshold: pauseThreshold)
     }
 
     private static func transcribeWithCohere(
         samples: [Float],
         locale: Locale,
-        duration: TimeInterval
+        duration: TimeInterval,
+        pauseThreshold: TimeInterval
     ) async throws -> [TranscriptionResult] {
         guard
             let code = locale.language.languageCode?.identifier,
@@ -78,7 +84,8 @@ enum FluidAudioTranscriber {
         let timings = (result.wordTimings ?? []).map {
             TimedTextSegmenter.Timing(word: $0.word, startTime: $0.startTime, endTime: $0.endTime)
         }
-        return TimedTextSegmenter.segments(text: result.text, timings: timings, duration: duration)
+        return TimedTextSegmenter.segments(
+            text: result.text, timings: timings, duration: duration, pauseThreshold: pauseThreshold)
     }
 
     /// Cohere のモデルを FluidAudio の既定のキャッシュ (Application Support/FluidAudio/Models) に用意する。
