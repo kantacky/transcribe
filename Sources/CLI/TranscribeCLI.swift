@@ -48,6 +48,15 @@ struct TranscribeCLI: AsyncParsableCommand {
     @Option(
         name: .long,
         help: ArgumentHelp(
+            "認識しやすくする語句を 1 行に 1 つ書いたファイル。空行と # で始まる行は無視します。dictation と parakeet-ultra で使えます。",
+            valueName: "file"
+        )
+    )
+    var vocabulary: String?
+
+    @Option(
+        name: .long,
+        help: ArgumentHelp(
             "この秒数以上の無音で発言を区切ります。録音全体を処理するエンジン (parakeet-ultra, parakeet-ja, cohere) で使えます。省略時は 1.0。",
             valueName: "seconds"
         )
@@ -64,6 +73,11 @@ struct TranscribeCLI: AsyncParsableCommand {
     var clusteringThreshold: Double?
 
     mutating func validate() throws {
+        if vocabulary != nil, !engine.supportsVocabulary {
+            throw ValidationError(
+                "--vocabulary は --engine \(engine.rawValue) では使えません (dictation, parakeet-ultra で使えます)"
+            )
+        }
         if let pauseThreshold {
             guard engine.isBatch else {
                 throw ValidationError(
@@ -107,9 +121,11 @@ struct TranscribeCLI: AsyncParsableCommand {
         }
 
         let locale = localeIdentifier.map { Locale(identifier: $0) } ?? .current
+        let terms = try vocabulary.map(Self.readVocabulary) ?? []
         let transcriber = Transcriber(
             locale: locale,
             engine: engine,
+            vocabulary: terms,
             pauseThreshold: pauseThreshold ?? Transcriber.defaultPauseThreshold
         )
         if engine.isBatch {
@@ -198,6 +214,18 @@ struct TranscribeCLI: AsyncParsableCommand {
         if isTTY && lastVolatileRows > 0 {
             print("")
         }
+    }
+
+    /// 1 行に 1 語句のファイルを読む。前後の空白を除き、空行と # で始まる行は飛ばす。
+    private static func readVocabulary(path: String) throws -> [String] {
+        let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ValidationError("語彙ファイルが見つかりません: \(url.path)")
+        }
+        return try String(contentsOf: url, encoding: .utf8)
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
     }
 
     private static func line(for segment: TranscriptSegment) -> String {
