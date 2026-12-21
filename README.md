@@ -28,7 +28,7 @@ transcribe --version
 | オプション | 説明 |
 | --- | --- |
 | `-l`, `--locale <locale>` | 文字起こしに使うロケール（BCP-47、例: `ja-JP`, `en-US`）。省略時はシステムのロケール |
-| `-e`, `--engine <engine>` | 認識エンジン（`speech`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
+| `-e`, `--engine <engine>` | 認識エンジン（`speech`, `dictation`, `parakeet-ultra`, `parakeet-ja`, `cohere`）。省略時は `speech`。[Engines](#engines) を参照 |
 | `-d`, `--diarize [<speakers>]` | 話者分離を行い、発言ごとに話者を付けて出力する。話者数を指定するとその人数に分ける。省略時は自動推定 |
 | `--diarizer <model>` | 話者分離のモデル（`vbx`, `sortformer`, `ls-eend`）。省略時は `vbx`。[Speaker diarization](#speaker-diarization) を参照 |
 | `--pause-threshold <seconds>` | この秒数以上の無音で発言を区切る。`parakeet-ultra`, `parakeet-ja`, `cohere` で使える。省略時は `1.0` |
@@ -45,12 +45,13 @@ transcribe --version
 
 ## Engines
 
-`--engine`（`-e`）で認識エンジンを選べます。`speech` 以外は FluidAudio の Core ML モデルを使い、初回はモデルをダウンロードします。
-`speech` 以外は録音全体を処理してから確定した発言をまとめて出力するため、途中結果は表示しません。
+`--engine`（`-e`）で認識エンジンを選べます。`speech` と `dictation` 以外は FluidAudio の Core ML モデルを使い、初回はモデルをダウンロードします。
+FluidAudio のエンジンは録音全体を処理してから確定した発言をまとめて出力するため、途中結果は表示しません。
 
 | エンジン | モデル | 言語 |
 | --- | --- | --- |
-| `speech`（既定） | Apple Speech フレームワーク | `--locale` で指定 |
+| `speech`（既定） | Apple Speech フレームワーク（`SpeechTranscriber`） | `--locale` で指定 |
+| `dictation` | Apple Speech フレームワーク（`DictationTranscriber`） | `--locale` で指定。日本語は `speech` より精度が低い |
 | `parakeet-ultra` | Parakeet Ultra | 英語を含む欧州 25 言語（自動判別。`--locale` は使わない） |
 | `parakeet-ja` | Parakeet TDT Japanese | 日本語のみ（`--locale` は使わない） |
 | `cohere` | Cohere Transcribe 2.0 Nano | 日本語・英語・中国語・韓国語など 14 言語（`--locale` の言語を使う） |
