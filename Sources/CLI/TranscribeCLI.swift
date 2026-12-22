@@ -94,7 +94,8 @@ struct TranscribeCLI: AsyncParsableCommand {
             }
             let model = diarizer ?? .vbx
             guard model.supportsClusteringThreshold else {
-                throw ValidationError("--diarizer \(model.rawValue) では --clustering-threshold を使えません")
+                throw ValidationError(
+                    "--diarizer \(model.rawValue) では --clustering-threshold を使えません")
             }
             guard SpeakerDiarizer.clusteringThresholdRange.contains(clusteringThreshold) else {
                 throw ValidationError("--clustering-threshold は 0 以上 2 以下を指定してください")

@@ -30,7 +30,8 @@ enum FluidAudioTranscriber {
                 pauseThreshold: pauseThreshold)
         case .cohere:
             return try await transcribeWithCohere(
-                samples: samples, locale: locale, duration: duration, pauseThreshold: pauseThreshold)
+                samples: samples, locale: locale, duration: duration,
+                pauseThreshold: pauseThreshold)
         }
     }
 
